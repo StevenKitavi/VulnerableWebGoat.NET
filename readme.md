@@ -10,19 +10,23 @@
 
 ## Security Gates 
 
-+--------------------------------------------------------------------------------+
-|                        CI/CD Pipeline Security Gates                           |
-+----------------+----------------+----------------+----------------+------------+
-|   Pre-Commit   |     Build      |      Test      |    Release     |   Deploy   |
-+----------------+----------------+----------------+----------------+------------+
-| - Secrets      | - SAST         | - DAST         | - Image        | - Admission|
-|   scanning     | - SCA          | - IAST         |   signing      |   controllers|
-| - Linting      | - Container    | - Pentest      | - SBOM         | - Runtime  |
-| - Hooks        |   scanning     |   (staged)     |   generation   |   policies |
-|                | - IaC scan     |                | - Artifact     | - Network  |
-|                |                |                |   attestation  |   policies |
-+----------------+----------------+----------------+----------------+------------+
+```mermaid
+flowchart LR
+    subgraph Pipeline["CI/CD Pipeline Security Gates"]
+        direction LR
+        Pre["Pre-Commit<br/>• Secrets scanning<br/>• Linting<br/>• Hooks"]
+        Bld["Build<br/>• SAST<br/>• SCA<br/>• Container scanning<br/>• IaC scan"]
+        Tst["Test<br/>• DAST<br/>• IAST<br/>• Pentest (staged)"]
+        Rel["Release<br/>• Image signing<br/>• SBOM generation<br/>• Artifact attestation"]
+        Dep["Deploy<br/>• Admission controllers<br/>• Runtime policies<br/>• Network policies"]
+    end
 
+    Pre --> Bld --> Tst --> Rel --> Dep
+
+    classDef box fill:#16213e,stroke:#0f3460,stroke-width:2px,color:#e0e0e0
+    class Pre,Bld,Tst,Rel,Dep box
+
+```
 ## The DevSecOps Controls
 
 ```mermaid
