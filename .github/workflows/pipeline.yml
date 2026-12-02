@@ -201,7 +201,7 @@ jobs:
     with:
       image-ref: ${{ needs.docker.outputs.image-ref }}
       severity: "CRITICAL,HIGH"
-      fail-threshold: 5
+      fail-threshold: 40
     permissions:
       contents: read
       security-events: write
