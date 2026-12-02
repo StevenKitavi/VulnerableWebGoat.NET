@@ -10,18 +10,18 @@
 
 ## Security Gates 
 
-+-----------------------------------------------------------------------------+
-|                        CI/CD Pipeline Security Gates                         |
-+-------------+-------------+-------------+-------------+---------------------+
-|  Pre-Commit |    Build    |    Test     |   Release   |       Deploy        |
-+-------------+-------------+-------------+-------------+---------------------+
-| - Secrets   | - SAST      | - DAST      | - Image     | - Admission         |
-|   scanning  | - SCA       | - IAST      |   signing   |   controllers       |
-| - Linting   | - Container | - Pentest   | - SBOM      | - Runtime           |
-| - Hooks     |   scanning  |   (staged)  |   generation|   policies          |
-|             | - IaC scan  |             | - Artifact  | - Network           |
-|             |             |             |   attestation|  policies          |
-+-------------+-------------+-------------+-------------+---------------------+
++--------------------------------------------------------------------------------+
+|                        CI/CD Pipeline Security Gates                           |
++----------------+----------------+----------------+----------------+------------+
+|   Pre-Commit   |     Build      |      Test      |    Release     |   Deploy   |
++----------------+----------------+----------------+----------------+------------+
+| - Secrets      | - SAST         | - DAST         | - Image        | - Admission|
+|   scanning     | - SCA          | - IAST         |   signing      |   controllers|
+| - Linting      | - Container    | - Pentest      | - SBOM         | - Runtime  |
+| - Hooks        |   scanning     |   (staged)     |   generation   |   policies |
+|                | - IaC scan     |                | - Artifact     | - Network  |
+|                |                |                |   attestation  |   policies |
++----------------+----------------+----------------+----------------+------------+
 
 ## The DevSecOps Controls
 
