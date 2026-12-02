@@ -19,23 +19,32 @@ flowchart LR
     classDef sast fill:#3a1a1a,stroke:#e74c3c,stroke-width:2px,color:#fff
     classDef sca fill:#1a3a3a,stroke:#1abc9c,stroke-width:2px,color:#fff
     classDef buildsec fill:#1a2a4a,stroke:#5dade2,stroke-width:2px,color:#fff
+    classDef reposec fill:#2a1a3a,stroke:#e67e22,stroke-width:2px,color:#fff
 
     %% Trigger
     Trigger(["pipeline.yml<br/>on: push"]) --> Secret
 
-    %% Stage 0 - Early gates
+    %% Stage 0 - Early gates + Repo Security
     Secret["0. Secret Scanning<br/>15s"]:::success
 
     Secret --> Ansible
     Secret --> PreBuildSec
-    Secret --> BranchProtect
+    Secret --> RepoSecurity
 
     %% Parallel infrastructure path (top)
     Ansible["9. Ansible + CINC Audit<br/>23m 45s"]:::success
     Ansible --> DockerInstall["9. Docker Install + CI Setup<br/>7m 46s"]:::success
     DockerInstall --> DockerCIS["9. Docker CIS Hardening<br/>2m 40s"]:::success
 
-    BranchProtect["0. Apply Branch Protection<br/>10s"]:::success
+    %% Repo Security Hygiene (independent / scheduled + PR)
+    subgraph RepoSecurity["Repo Security Hygiene"]
+        direction TB
+        BranchProtect["0. Apply Branch Protection<br/>10s"]:::success
+        Scorecard["OpenSSF Scorecard<br/>Repo Security Posture"]:::reposec
+        DepReviewEarly["Dependency Review (PR)"]:::sca
+    end
+
+    class RepoSecurity group
 
     %% Pre-Build Security (SCA first, then SAST)
     subgraph PreBuildSec["Pre-Build Security Gates"]
@@ -55,7 +64,6 @@ flowchart LR
     subgraph BuildSecurity["Build Security (parallel)"]
         direction TB
         HardenRunner["StepSecurity Harden Runner<br/>• Least Privileged GITHUB_TOKEN<br/>• Pinned Dependencies<br/>• Credential exfiltration prevention<br/>• Source tampering detection<br/>• No-sudo job support"]:::buildsec
-        DepReview["Dependency Review Workflow"]:::sca
         Dependabot["Dependabot Version Updates"]:::success
         SecureDocker["Secure Dockerfiles<br/>(digest-pinned)"]:::success
         PreCommit["Pre-Commit Hooks<br/>Code Quality & Security"]:::success
