@@ -77,7 +77,7 @@ jobs:
       CHEF_LICENSE_KEY: ${{ secrets.CHEF_LICENSE_KEY }}
 
   # =================================================
-  # Stage 9a-i: Docker Install (Pure) Pre-hardening
+  # Stage 9a-i: Docker Install  Pre-hardening
   # =================================================
   docker-install:
     name: "9a-i. Docker Install (pre-hardened docker)"
