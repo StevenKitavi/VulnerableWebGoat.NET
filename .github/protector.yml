@@ -1,5 +1,5 @@
 patterns:
-  - master
+  - release-*
 
 # Tier 1
 allowsDeletions: false
