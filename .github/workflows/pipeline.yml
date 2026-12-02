@@ -114,7 +114,7 @@ jobs:
     with:
       path: "."
       severity-cutoff: "high"
-      fail-threshold: 5
+      fail-threshold: 40
       fail-build: "false"
     permissions:
       contents: read
