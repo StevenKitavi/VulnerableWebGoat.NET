@@ -74,7 +74,6 @@ jobs:
       DEPLOYMENT_SERVER: ${{ secrets.DEPLOYMENT_SERVER }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      CHEF_LICENSE_KEY: ${{ secrets.CHEF_LICENSE_KEY }}
 
   # =================================================
   # Stage 9a-i: Docker Install  Pre-hardening
