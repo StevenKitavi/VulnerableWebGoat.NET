@@ -6,6 +6,66 @@
 
 ![build .NET 8](https://github.com/tobyash86/WebGoat.NET/workflows/build%20.NET%208/badge.svg)
 
+## A Deliberately Vulnerable WebGoat Project with DevSecOps Controls Implemented 
+
+```mermaid
+flowchart LR
+    %% Styling
+    classDef success fill:#1a3a2a,stroke:#2ecc71,stroke-width:2px,color:#fff
+    classDef parallel fill:#1e2a3a,stroke:#3498db,stroke-width:1px,color:#fff
+    classDef group fill:#16213e,stroke:#0f3460,stroke-width:2px,color:#e0e0e0
+
+    %% Trigger
+    Trigger(["pipeline.yml<br/>on: push"]) --> Secret
+
+    %% Stage 0 - Early gates
+    Secret["0. Secret Scanning<br/>15s"]:::success
+
+    Secret --> Ansible
+    Secret --> Build
+    Secret --> BranchProtect
+
+    %% Parallel infrastructure path (top)
+    Ansible["9. Ansible + CINC Audit<br/>23m 45s"]:::success
+    Ansible --> DockerInstall["9. Docker Install + CI Setup<br/>7m 46s"]:::success
+    DockerInstall --> DockerCIS["9. Docker CIS Hardening<br/>2m 40s"]:::success
+
+    %% Main application path
+    Build["1. Build<br/>39s"]:::success
+    BranchProtect["0. Apply Branch Protection<br/>10s"]:::success
+
+    Build --> SCAGroup
+
+    subgraph SCAGroup["SCA + Quality Gates"]
+        direction TB
+        Grype["1b. Grype SCA<br/>2m 23s"]:::success
+        TrivyFS["1c. Trivy Filesystem SCA<br/>51s"]:::success
+        Test["2. Test<br/>42s"]:::success
+        CodeQL["3. CodeQL Analyze (C#)<br/>2m 11s"]:::success
+    end
+
+    SCAGroup --> BuildPush["4. Build & Push Image<br/>1m 3s"]:::success
+
+    %% Post-image security
+    BuildPush --> TrivyImg["5. Trivy Image Scan<br/>1m 26s"]:::success
+    BuildPush --> Syft["5b. Syft → Generate SBOM<br/>39s"]:::success
+    BuildPush --> Sign["6. Sign Image (keyless)<br/>18s"]:::success
+    BuildPush --> SLSA["7. Generate SLSA Provenance<br/>20s"]:::success
+
+    %% Convergence
+    DockerCIS --> Verify
+    TrivyImg --> Verify
+    Syft --> Verify
+    Sign --> Verify
+    SLSA --> Verify
+
+    Verify["8. Image Verification<br/>18s"]:::success
+    Verify --> Deploy["9. Deploy<br/>10s"]:::success
+
+    %% Optional visual grouping
+    class SCAGroup group
+```
+
 ## The next generation of the WebGoat example project to demonstrate OWASP TOP 10 vulnerabilities
 
 This is a re-implementation of the original [WebGoat project for .NET](https://github.com/rappayne/WebGoat.NET).
