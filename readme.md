@@ -18,6 +18,7 @@ flowchart LR
     classDef cosign fill:#1a2a3a,stroke:#f1c40f,stroke-width:2px,color:#fff
     classDef sast fill:#3a1a1a,stroke:#e74c3c,stroke-width:2px,color:#fff
     classDef sca fill:#1a3a3a,stroke:#1abc9c,stroke-width:2px,color:#fff
+    classDef buildsec fill:#1a2a4a,stroke:#5dade2,stroke-width:2px,color:#fff
 
     %% Trigger
     Trigger(["pipeline.yml<br/>on: push"]) --> Secret
@@ -45,12 +46,26 @@ flowchart LR
     end
 
     PreBuildSec --> Build
+    PreBuildSec --> BuildSecurity
 
     %% Main application path
     Build["1. Build<br/>39s"]:::success
 
+    %% Parallel Build Security path
+    subgraph BuildSecurity["Build Security (parallel)"]
+        direction TB
+        HardenRunner["StepSecurity Harden Runner<br/>• Least Privileged GITHUB_TOKEN<br/>• Pinned Dependencies<br/>• Credential exfiltration prevention<br/>• Source tampering detection<br/>• No-sudo job support"]:::buildsec
+        DepReview["Dependency Review Workflow"]:::sca
+        Dependabot["Dependabot Version Updates"]:::success
+        SecureDocker["Secure Dockerfiles<br/>(digest-pinned)"]:::success
+        PreCommit["Pre-Commit Hooks<br/>Code Quality & Security"]:::success
+    end
+
+    class BuildSecurity group
+
     %% Artifact Signing after Build
     Build --> ArtifactSign["1a. Artifact Signing<br/>(JAR / binaries with Cosign)"]:::cosign
+    BuildSecurity --> ArtifactSign
 
     ArtifactSign --> Test["2. Test<br/>42s"]:::success
 
@@ -95,6 +110,7 @@ flowchart LR
 
     %% Visual grouping
     class PreBuildSec group
+
 ```
 
 ## The next generation of the WebGoat example project to demonstrate OWASP TOP 10 vulnerabilities
