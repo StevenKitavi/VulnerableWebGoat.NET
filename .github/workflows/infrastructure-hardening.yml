@@ -12,9 +12,6 @@ on:
       DEPLOY_SSH_KEY:
         description: "Private SSH key (no passphrase)"
         required: true
-      CHEF_LICENSE_KEY:
-        description: "Chef license key for InSpec"
-        required: false
 
   workflow_dispatch:
 
@@ -23,7 +20,7 @@ permissions:
 
 jobs:
   harden:
-    name: Ansible + InSpec hardening
+    name: Ansible + CINC Auditor hardening
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
     environment: deployment
@@ -80,14 +77,13 @@ jobs:
         run: |
           ansible-playbook -i inventory.ini Infrastructure/Ansible/fail2ban.yml
 
-
-      # ---------- devsec.hardening requires the devsec playbook----------
+      # ---------- devsec.hardening ----------
       - name: Install devsec.hardening collection
         run: ansible-galaxy collection install devsec.hardening
 
       - name: Run OS hardening playbook
         run: |
-          if [ -f .github/ansible/ansible-hardening.yml ]; then
+          if [ -f Infrastructure/Ansible/ansible-hardening.yml ]; then
             ansible-playbook -i inventory.ini Infrastructure/Ansible/ansible-hardening.yml
           else
             cat > /tmp/os-hardening.yml << 'PLAY'
@@ -100,36 +96,28 @@ jobs:
             roles:
               - role: devsec.hardening.os_hardening
           PLAY
-          
+
             ansible-playbook -i inventory.ini /tmp/os-hardening.yml
           fi
 
-      # ---------- Chef InSpec (linux-baseline) ----------
-      - name: Install InSpec
-        env:
-          CHEF_LICENSE_KEY: ${{ secrets.CHEF_LICENSE_KEY }}
+      # ---------- CINC Auditor (linux-baseline) ----------
+      - name: Install CINC Auditor
         run: |
-          curl -fsSL https://omnitruck.chef.io/install.sh -o /tmp/install.sh
-          # Disable the checksum failure
-          sed -i 's/checksum_mismatch$/echo "WARNING: checksum mismatch ignored"/' /tmp/install.sh
-          sudo bash /tmp/install.sh -P inspec
-          inspec version          
+          curl -fsSL https://omnitruck.cinc.sh/install.sh | sudo bash -s -- -P cinc-auditor
+          cinc-auditor version
 
-      - name: Run InSpec linux-baseline
-        env:
-          CHEF_LICENSE_KEY: ${{ secrets.CHEF_LICENSE_KEY }}
+      - name: Run CINC Auditor linux-baseline
         run: |
-          inspec exec https://github.com/dev-sec/linux-baseline \
+          cinc-auditor exec https://github.com/dev-sec/linux-baseline \
             -t "ssh://${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOYMENT_SERVER }}" \
-            --chef-license accept \
             --reporter html:linux-baseline.html cli \
             || true
 
-      - name: Upload InSpec report
+      - name: Upload CINC Auditor report
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: inspec-linux-baseline
+          name: cinc-linux-baseline
           path: linux-baseline.html
           retention-days: 30
           if-no-files-found: warn
