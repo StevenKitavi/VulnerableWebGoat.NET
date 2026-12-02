@@ -16,6 +16,8 @@ flowchart LR
     classDef group fill:#16213e,stroke:#0f3460,stroke-width:2px,color:#e0e0e0
     classDef kyverno fill:#2c1a3a,stroke:#9b59b6,stroke-width:2px,color:#fff
     classDef cosign fill:#1a2a3a,stroke:#f1c40f,stroke-width:2px,color:#fff
+    classDef sast fill:#3a1a1a,stroke:#e74c3c,stroke-width:2px,color:#fff
+    classDef sca fill:#1a3a3a,stroke:#1abc9c,stroke-width:2px,color:#fff
 
     %% Trigger
     Trigger(["pipeline.yml<br/>on: push"]) --> Secret
@@ -24,7 +26,7 @@ flowchart LR
     Secret["0. Secret Scanning<br/>15s"]:::success
 
     Secret --> Ansible
-    Secret --> Build
+    Secret --> PreBuildSec
     Secret --> BranchProtect
 
     %% Parallel infrastructure path (top)
@@ -32,25 +34,28 @@ flowchart LR
     Ansible --> DockerInstall["9. Docker Install + CI Setup<br/>7m 46s"]:::success
     DockerInstall --> DockerCIS["9. Docker CIS Hardening<br/>2m 40s"]:::success
 
-    %% Main application path
-    Build["1. Build<br/>39s"]:::success
     BranchProtect["0. Apply Branch Protection<br/>10s"]:::success
 
-    %% NEW: Artifact Signing after Build
-    Build --> ArtifactSign["1a. Artifact Signing<br/>(JAR / binaries with Cosign)"]:::cosign
-
-    ArtifactSign --> SCAGroup
-
-    subgraph SCAGroup["SCA + Quality Gates"]
+    %% Pre-Build Security (SCA first, then SAST)
+    subgraph PreBuildSec["Pre-Build Security Gates"]
         direction TB
-        Grype["1b. Grype SCA<br/>2m 23s"]:::success
-        TrivyFS["1c. Trivy Filesystem SCA<br/>51s"]:::success
-        Test["2. Test<br/>42s"]:::success
-        CodeQL["3. CodeQL Analyze (C#)<br/>2m 11s"]:::success
+        Grype["1b. Grype SCA<br/>2m 23s"]:::sca
+        TrivyFS["1c. Trivy Filesystem SCA<br/>51s"]:::sca
+        CodeQL["3. CodeQL Analyze (C#) - SAST<br/>2m 11s"]:::sast
     end
 
-    %% NEW: Binary Artifact Verification before Build & Push
-    SCAGroup --> ArtifactVerify["3b. Application Binary<br/>Artifact Verification<br/>(Cosign)"]:::cosign
+    PreBuildSec --> Build
+
+    %% Main application path
+    Build["1. Build<br/>39s"]:::success
+
+    %% Artifact Signing after Build
+    Build --> ArtifactSign["1a. Artifact Signing<br/>(JAR / binaries with Cosign)"]:::cosign
+
+    ArtifactSign --> Test["2. Test<br/>42s"]:::success
+
+    %% Binary Artifact Verification before Build & Push
+    Test --> ArtifactVerify["3b. Application Binary<br/>Artifact Verification<br/>(Cosign)"]:::cosign
 
     ArtifactVerify --> BuildPush["4. Build & Push Image<br/>1m 3s"]:::success
 
@@ -69,7 +74,7 @@ flowchart LR
 
     Verify["8. Image Verification<br/>18s"]:::success
 
-    %% NEW: Kyverno Deployment Gateway (right before Deploy)
+    %% Kyverno Deployment Gateway (right before Deploy)
     Verify --> Kyverno
 
     subgraph Kyverno["Kyverno Security Gateway<br/>(Deployment Admission Gate)"]
@@ -89,7 +94,7 @@ flowchart LR
     Kyverno --> Deploy["9. Deploy<br/>10s"]:::success
 
     %% Visual grouping
-    class SCAGroup group
+    class PreBuildSec group
 ```
 
 ## The next generation of the WebGoat example project to demonstrate OWASP TOP 10 vulnerabilities
