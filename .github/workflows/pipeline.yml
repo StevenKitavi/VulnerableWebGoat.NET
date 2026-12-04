@@ -179,11 +179,23 @@ jobs:
       packages: read
 
   # =================================================
+  # Stage 3b: Semgrep (parallel with CodeQL)
+  # =================================================
+  semgrep:
+    name: "3b. Semgrep Analysis"
+    needs: build
+    uses: ./.github/workflows/semgrep.yml
+    secrets: inherit
+    permissions:
+      security-events: write
+      contents: read
+
+  # =================================================
   # Stage 4: Docker Build & Push
   # =================================================
   docker:
     name: "4. Docker Build"
-    needs: [build, test, codeql, grype, trivy-sca]
+    needs: [build, test, codeql, semgrep, grype, trivy-sca]
     uses: ./.github/workflows/dotnet.yml
     secrets: inherit
     permissions:
@@ -348,7 +360,7 @@ jobs:
         run: |
           echo "Pipeline completed successfully"
           echo "• Secrets → Gitleaks"
-          echo "• Build / Test / Scans (parallel with infra)"
+          echo "• Build / Test / CodeQL / Semgrep / Scans (parallel with infra)"
           echo "• Infra → OS harden → Docker install → Docker CIS"
           echo "• Trivy / Syft / Cosign / SLSA / Verify"
           echo "• Deploy gated on image + infra stages"

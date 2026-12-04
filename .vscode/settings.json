@@ -1,0 +1,8 @@
+{
+  "semgrep.scan.configuration": [
+    "p/owasp-top-ten",
+    "p/secrets",
+    "p/default"
+  ],
+  "semgrep.scan.onlyGitDirty": false
+}
