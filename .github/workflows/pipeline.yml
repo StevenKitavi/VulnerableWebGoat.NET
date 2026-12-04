@@ -191,11 +191,24 @@ jobs:
       contents: read
 
   # =================================================
+  # Stage 3c: Checkov IaC (workflows, Ansible, Dockerfile)
+  # Does not need the .NET build — starts after the secret scan.
+  # =================================================
+  checkov:
+    name: "3c. Checkov IaC"
+    needs: secrets
+    uses: ./.github/workflows/checkov.yml
+    secrets: inherit
+    permissions:
+      security-events: write
+      contents: read
+
+  # =================================================
   # Stage 4: Docker Build & Push
   # =================================================
   docker:
     name: "4. Docker Build"
-    needs: [build, test, codeql, semgrep, grype, trivy-sca]
+    needs: [build, test, codeql, semgrep, checkov, grype, trivy-sca]
     uses: ./.github/workflows/dotnet.yml
     secrets: inherit
     permissions:
@@ -360,7 +373,7 @@ jobs:
         run: |
           echo "Pipeline completed successfully"
           echo "• Secrets → Gitleaks"
-          echo "• Build / Test / CodeQL / Semgrep / Scans (parallel with infra)"
+          echo "• Build / Test / CodeQL / Semgrep / Checkov / Scans (parallel with infra)"
           echo "• Infra → OS harden → Docker install → Docker CIS"
           echo "• Trivy / Syft / Cosign / SLSA / Verify"
           echo "• Deploy gated on image + infra stages"

@@ -1,0 +1,83 @@
+name: Checkov
+
+on:
+  workflow_call:
+
+  push:
+    branches: [ "master", "main" ]
+  pull_request:
+    branches: [ "master", "main" ]
+  schedule:
+    - cron: '0 6 * * 1'          # Every Monday 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkov:
+    name: IaC scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    permissions:
+      security-events: write      # Required to upload SARIF → Security tab
+      contents: read
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Checkov
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checkov"
+          "$RUNNER_TEMP/checkov/bin/pip" install --disable-pip-version-check checkov==3.4.14
+          echo "$RUNNER_TEMP/checkov/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/checkov/bin/checkov" --version
+
+      # Whole tree, IaC frameworks only. github_actions covers .github/workflows,
+      # ansible covers Infrastructure/Ansible, dockerfile covers the root Dockerfile.
+      # The other frameworks pick up Terraform, Kubernetes, Helm, and similar files
+      # if they are added later. --soft-fail keeps the job green so results still
+      # upload, matching CodeQL and Semgrep. sca_package / sca_image are omitted;
+      # Grype and Trivy already cover those.
+      - name: Run Checkov
+        run: |
+          checkov \
+            --directory . \
+            --framework ansible \
+            --framework github_actions \
+            --framework dockerfile \
+            --framework kubernetes \
+            --framework helm \
+            --framework kustomize \
+            --framework terraform \
+            --framework cloudformation \
+            --framework bicep \
+            --framework arm \
+            --compact \
+            --soft-fail \
+            --output cli \
+            --output sarif \
+            --output-file-path console,checkov.sarif
+
+      - name: Upload Checkov SARIF to GitHub Security
+        if: always() && hashFiles('checkov.sarif') != ''
+        uses: github/codeql-action/upload-sarif@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
+        with:
+          sarif_file: checkov.sarif
+          category: checkov
+
+      - name: Upload Checkov SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: checkov-results
+          path: checkov.sarif
+          retention-days: 30
+          if-no-files-found: ignore
