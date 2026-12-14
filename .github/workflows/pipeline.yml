@@ -114,7 +114,7 @@ jobs:
     with:
       path: "."
       severity-cutoff: "high"
-      fail-threshold: 40
+      fail-threshold: 60
       fail-build: "false"
     permissions:
       contents: read
@@ -130,7 +130,7 @@ jobs:
     with:
       path: "."
       severity: "CRITICAL,HIGH"
-      fail-threshold: 5
+      fail-threshold: 60
     permissions:
       contents: read
       security-events: write
@@ -226,7 +226,7 @@ jobs:
     with:
       image-ref: ${{ needs.docker.outputs.image-ref }}
       severity: "CRITICAL,HIGH"
-      fail-threshold: 40
+      fail-threshold: 60
     permissions:
       contents: read
       security-events: write

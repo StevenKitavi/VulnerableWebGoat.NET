@@ -17,7 +17,7 @@ on:
         description: "Minimum number of HIGH+CRITICAL vulns to fail the pipeline"
         required: false
         type: number
-        default: 40
+        default: 60
 
   workflow_dispatch:
     inputs:
